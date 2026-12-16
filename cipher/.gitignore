@@ -3,4 +3,3 @@ cipher
 *.out
 encrypted.bin
 decrypted.txt
-test.txt
