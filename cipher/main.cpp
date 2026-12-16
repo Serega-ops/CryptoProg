@@ -28,7 +28,7 @@ void encryptFile(const std::string& inFile, const std::string& outFile, const st
         salt, sizeof(salt),
         ITERATIONS);
 
-    std::ofstream out(outFile, std::ios::binary);
+    std::ofstream out(outFile, std::ios::binary | std::ios::trunc);
     out.write((char*)salt, sizeof(salt));
     out.write((char*)iv, sizeof(iv));
     out.close();
@@ -36,9 +36,11 @@ void encryptFile(const std::string& inFile, const std::string& outFile, const st
     CBC_Mode<AES>::Encryption enc;
     enc.SetKeyWithIV(key, sizeof(key), iv);
 
-    FileSource(inFile.c_str(), true,
+    std::ifstream inStream(inFile, std::ios::binary);
+    std::ofstream outStream(outFile, std::ios::binary | std::ios::app);
+    FileSource(inStream, true,
         new StreamTransformationFilter(enc,
-            new FileSink(outFile.c_str(), true, FileSink::APPEND)
+            new FileSink(outStream)
         )
     );
 }
@@ -61,9 +63,13 @@ void decryptFile(const std::string& inFile, const std::string& outFile, const st
     CBC_Mode<AES>::Decryption dec;
     dec.SetKeyWithIV(key, sizeof(key), iv);
 
-    FileSource(inFile.c_str(), true,
+    std::ifstream inStream(inFile, std::ios::binary);
+    inStream.seekg(SALT_SIZE + AES::BLOCKSIZE, std::ios::beg);
+
+    std::ofstream outStream(outFile, std::ios::binary | std::ios::trunc);
+    FileSource(inStream, true,
         new StreamTransformationFilter(dec,
-            new FileSink(outFile.c_str(), true, FileSink::APPEND)
+            new FileSink(outStream)
         )
     );
 }
